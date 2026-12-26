@@ -1,0 +1,421 @@
+
+<!DOCTYPE html>
+<html lang="en
+<link rel="manifest" href="manifest.json">.
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings Plan for 2027</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 650px;
+    margin: 20px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+h1 {
+    text-align: center;
+    color: #14532d;
+}
+
+.subtitle {
+    text-align: center;
+    color: #64748b;
+}
+
+.target {
+    background: #14532d;
+    color: white;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.target h2 {
+    font-size: 28px;
+    margin: 10px 0;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.stat {
+    background: #f1f5f9;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.stat h3 {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.stat p {
+    font-size: 19px;
+    font-weight: bold;
+    color: #14532d;
+    overflow-wrap: anywhere;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 8px 0 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #15803d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #166534;
+}
+
+.progress {
+    background: #e2e8f0;
+    height: 15px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 15px 0;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #16a34a;
+    transition: width 0.3s;
+}
+
+.history {
+    margin-top: 25px;
+}
+
+.transaction {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 14px;
+}
+
+.reset {
+    background: #dc2626;
+    margin-top: 20px;
+}
+
+.reset:hover {
+    background: #991b1b;
+}
+
+.message {
+    text-align: center;
+    font-size: 14px;
+    margin-top: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Savings Plan for 2027</h1>
+<p class="subtitle">Build your financial future one job at a time.</p>
+
+<div class="target">
+    <p>YOUR 2027 SAVINGS TARGET</p>
+    <h2>₦1,000,000</h2>
+    <p>Stay focused. Keep saving.</p>
+</div>
+
+<div class="stats">
+
+    <div class="stat">
+        <h3>Total Savings</h3>
+        <p id="total">₦0</p>
+    </div>
+
+    <div class="stat">
+        <h3>Remaining</h3>
+        <p id="remaining">₦1,000,000</p>
+    </div>
+
+    <div class="stat">
+        <h3>Last Savings</h3>
+        <p id="last">₦0</p>
+    </div>
+
+    <div class="stat">
+        <h3>Progress</h3>
+        <p id="percentage">0%</p>
+    </div>
+
+</div>
+
+<h3>Enter Job Payment</h3>
+
+<label for="payout">Amount Received (₦)</label>
+<input
+    type="number"
+    id="payout"
+    placeholder="Enter job payment"
+    min="0.01"
+    step="0.01"
+>
+
+<label for="rate">Savings Percentage (%)</label>
+<input
+    type="number"
+    id="rate"
+    value="30"
+    min="0.01"
+    max="100"
+    step="0.01"
+>
+
+<button onclick="Entry()">Save Percentage</button>
+
+<p class="message" id="message"></p>
+
+<h3>Savings Progress</h3>
+
+<div class="progress">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<p id="progressText">0% completed</p>
+
+<div class="history">
+    <h3>Savings History</h3>
+    <div id="historyList">
+        No savings recorded yet.
+    </div>
+</div>
+
+<button class="reset" onclick="resetSavings()">
+    Reset All Savings
+</button>
+
+</div>
+
+<script>
+
+// SAVINGS SETTINGS
+
+const target = 1000000;
+
+let total = Number(localStorage.getItem("total")) || 0;
+
+let transactions = JSON.parse(
+    localStorage.getItem("transactions") || "[]"
+);
+
+// CURRENCY FORMAT
+
+function money(amount) {
+    return "₦" + amount.toLocaleString("en-NG", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+// RECORD SAVINGS
+
+function Entry() {
+
+    const payout = Number(
+        document.getElementById("payout").value
+    );
+
+    const rate = Number(
+        document.getElementById("rate").value
+    );
+
+    const message = document.getElementById("message");
+
+    if (
+        !Number.isFinite(payout) ||
+        !Number.isFinite(rate) ||
+        payout <= 0 ||
+        rate <= 0 ||
+        rate > 100
+    ) {
+        message.textContent =
+            "Please enter a valid payment and savings percentage.";
+
+        message.style.color = "red";
+        return;
+    }
+
+    const saved = payout * rate / 100;
+
+    total += saved;
+
+    const transaction = {
+        payment: payout,
+        rate: rate,
+        saved: saved,
+        date: new Date().toLocaleString("en-NG")
+    };
+
+    transactions.unshift(transaction);
+
+    localStorage.setItem("total", total);
+
+    localStorage.setItem(
+        "transactions",
+        JSON.stringify(transactions)
+    );
+
+    document.getElementById("last").textContent =
+        money(saved);
+
+    document.getElementById("payout").value = "";
+
+    message.textContent =
+        "Savings successfully recorded!";
+
+    message.style.color = "green";
+
+    updateUI();
+}
+
+// UPDATE DASHBOARD
+
+function updateUI() {
+
+    const remaining = Math.max(0, target - total);
+
+    const progress = Math.min(
+        100,
+        (total / target) * 100
+    );
+
+    document.getElementById("total").textContent =
+        money(total);
+
+    document.getElementById("remaining").textContent =
+        money(remaining);
+
+    document.getElementById("percentage").textContent =
+        progress.toFixed(1) + "%";
+
+    document.getElementById("progressBar").style.width =
+        progress + "%";
+
+    document.getElementById("progressText").textContent =
+        progress.toFixed(1) + "% completed";
+
+    updateHistory();
+}
+
+// DISPLAY TRANSACTION HISTORY
+
+function updateHistory() {
+
+    const historyList =
+        document.getElementById("historyList");
+
+    historyList.innerHTML = "";
+
+    if (transactions.length === 0) {
+        historyList.textContent =
+            "No savings recorded yet.";
+        return;
+    }
+
+    transactions.forEach(function(item) {
+
+        const div = document.createElement("div");
+
+        div.className = "transaction";
+
+        const details = document.createElement("p");
+        details.textContent =
+            "Job payment: " + money(item.payment) +
+            " | Rate: " + item.rate + "%";
+
+        const saved = document.createElement("strong");
+        saved.textContent =
+            "Saved: " + money(item.saved);
+
+        const date = document.createElement("small");
+        date.textContent = item.date;
+
+        div.appendChild(details);
+        div.appendChild(saved);
+        div.appendChild(document.createElement("br"));
+        div.appendChild(date);
+
+        historyList.appendChild(div);
+    });
+}
+
+// RESET SAVINGS
+
+function resetSavings() {
+
+    const confirmReset = confirm(
+        "Are you sure you want to delete all savings records?"
+    );
+
+    if (confirmReset) {
+
+        total = 0;
+        transactions = [];
+
+        localStorage.removeItem("total");
+        localStorage.removeItem("transactions");
+
+        document.getElementById("last").textContent =
+            money(0);
+
+        document.getElementById("message").textContent =
+            "Savings records have been reset.";
+
+        updateUI();
+    }
+}
+
+// LOAD SAVINGS WHEN PAGE OPENS
+updateUI();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("Savings app ready!"))
+      .catch(error => console.error("App setup error:", error));
+</script>
+
+</body>
+</html>
